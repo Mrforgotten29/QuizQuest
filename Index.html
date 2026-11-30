@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Quest: The Ultimate Trivia Challenge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transition: transform 0.3s ease;
+    }
+    .card:hover { transform: translateY(-5px); }
+
+    .quiz-container { max-height: 400px; overflow-y: auto; }
+    .quiz-container::-webkit-scrollbar { width: 8px; }
+    .quiz-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); }
+    .quiz-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+
+    .tab-button { transition: all 0.3s ease; }
+    .tab-button.active { background: rgba(255, 255, 255, 0.2); border-bottom: 2px solid #3b82f6; }
+
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.5;} }
+    .pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+    .question-input:focus, .answer-input:focus { box-shadow: 0 0 0 2px #3b82f680; }
+    .correct-answer { background-color: rgba(74, 222, 128, 0.2); border-color: #4ade80; }
+    .incorrect-answer { background-color: rgba(248, 113, 113, 0.2); border-color: #f87171; }
+
+    .difficulty-easy   { background-color: rgba(74, 222, 128, 0.2); color: #4ade80; }
+    .difficulty-medium { background-color: rgba(234, 179, 8, 0.2); color: #eab308; }
+    .difficulty-hard   { background-color: rgba(248, 113, 113, 0.2); color: #f87171; }
+
+    /* Add this CSS rule for the cursive font */
+    .cursive-heading {
+      font-family: 'Dancing Script', cursive;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-6xl mx-auto">
+    <header class="text-center mb-10">
+      <h1 class="text-4xl md:text-5xl font-bold cursive-heading bg-gradient-to-r from-blue-400 to-purple-600 bg-clip-text text-transparent mb-2">
+      Quiz Quest: The Ultimate Trivia Challenge</h1>
+      <p class="text-lg text-gray-300 max-w-2xl mx-auto"><u>Test your knowledge across various categories and climb the leaderboard</u></p>
+    </header>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-6">
+        <div class="flex border-b border-gray-700 mb-6">
+          <button class="tab-button px-4 py-2 font-medium active" data-tab="create-quiz">Create Quiz</button>
+          <button class="tab-button px-4 py-2 font-medium" data-tab="manage-rounds">Manage Rounds</button>
+          <button class="tab-button px-4 py-2 font-medium" data-tab="score-recording">Score Tracking</button>
+          <button class="tab-button px-4 py-2 font-medium" data-tab="leaderboard">Leaderboard</button>
+          <button class="tab-button px-4 py-2 font-medium" data-tab="manage-quizzes">Manage Quizzes</button>
+        </div>
+
+        <div class="space-y-6">
+          <div id="create-quiz" class="tab-content block">
+            <div class="card p-6 rounded-lg shadow-lg">
+              <h2 class="text-2xl font-bold mb-4">Create Quiz Questions</h2>
+
+              <div class="mb-6">
+                <label class="block text-sm font-medium mb-2">Question Type</label>
+                <div class="flex space-x-4">
+                  <button id="btn-multiple-choice" class="px-4 py-2 bg-blue-600 rounded-md font-medium">
+                    Multiple Choice
+                  </button>
+                  <button id="btn-open-ended" class="px-4 py-2 bg-gray-700 rounded-md font-medium">
+                    Open Ended
+                  </button>
+                </div>
+              </div>
+              <div id="multiple-choice-form">
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Question</label>
+                  <input type="text" class="question-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Options (Separate with commas)</label>
+                  <input type="text" class="options-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none" placeholder="Option 1, Option 2, Option 3, Option 4">
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Correct Answer</label>
+                  <input type="number" min="1" max="4" class="correct-answer-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none" placeholder="Enter option number (1-4)">
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Difficulty Level</label>
+                  <select class="difficulty-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                  </select>
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Category</label>
+                  <input type="text" class="category-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none" placeholder="e.g., History, Science, Pop Culture">
+                </div>
+
+                <button id="add-question-btn" class="w-full py-3 bg-green-600 rounded-md font-medium hover:bg-green-700 transition">
+                  Add Question
+                </button>
+              </div>
+
+              <div id="open-ended-form" class="hidden">
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Question</label>
+                  <input type="text" class="oe-question-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Correct Answer</label>
+                  <input type="text" class="oe-answer-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Difficulty Level</label>
+                  <select class="oe-difficulty-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                  </select>
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Category</label>
+                  <input type="text" class="oe-category-input w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none" placeholder="e.g., History, Science, Pop Culture">
+                </div>
+
+                <button id="add-oe-question-btn" class="w-full py-3 bg-green-600 rounded-md font-medium hover:bg-green-700 transition">
+                  Add Open-Ended Question
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="manage-rounds" class="tab-content hidden">
+            <div class="card p-6 rounded-lg shadow-lg">
+              <h2 class="text-2xl font-bold mb-4">Manage Quiz Rounds</h2>
+
+              <div class="mb-6">
+                <div class="flex justify-between items-center mb-4">
+                  <h3 class="text-xl font-semibold">Create New Round</h3>
+                  <button id="new-round-btn" class="px-4 py-2 bg-blue-600 rounded-md font-medium">
+                    New Round
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Round Name</label>
+                    <input type="text" id="round-name" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Time Limit (seconds)</label>
+                    <input type="number" id="round-time" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                </div>
+
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Select Questions</label>
+                  <div class="quiz-container p-4 bg-gray-800 rounded-md max-h-60 overflow-y-auto">
+                    <div id="questions-list" class="space-y-2"></div>
+                  </div>
+                </div>
+
+                <button id="save-round-btn" class="w-full py-3 bg-green-600 rounded-md font-medium hover:bg-green-700 transition">
+                  Save Round
+                </button>
+              </div>
+
+              <div>
+                <h3 class="text-xl font-semibold mb-4">Existing Rounds</h3>
+                <div id="rounds-list" class="space-y-3"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="score-recording" class="tab-content hidden">
+            <div class="card p-6 rounded-lg shadow-lg">
+              <h2 class="text-2xl font-bold mb-4">Player Score Management</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h3 class="text-xl font-semibold mb-4">Record Scores</h3>
+                  <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Player Name</label>
+                    <input type="text" id="player-name" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                  <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Round</label>
+                    <select id="round-select" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none"></select>
+                  </div>
+                  <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Score</label>
+                    <input type="number" id="player-score" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                  <button id="record-score-btn" class="w-full py-3 bg-green-600 rounded-md font-medium hover:bg-green-700 transition">
+                    Record Score
+                  </button>
+                </div>
+
+                <div>
+                  <h3 class="text-xl font-semibold mb-4">Search Scores</h3>
+                  <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">Search By</label>
+                    <select id="search-by" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                      <option value="player">Player Name</option>
+                      <option value="date">Quiz Date</option>
+                      <option value="difficulty">Difficulty Level</option>
+                    </select>
+                  </div>
+                  <div class="mb-4">
+                    <input type="text" id="search-term" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none" placeholder="Enter search term...">
+                  </div>
+                  <button id="search-scores-btn" class="w-full py-3 bg-blue-600 rounded-md font-medium hover:bg-blue-700 transition">
+                    Search
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-6">
+                <h3 class="text-xl font-semibold mb-4">Score Results</h3>
+                <div class="p-4 bg-gray-800 rounded-md">
+                  <div id="score-results" class="space-y-3"></div>
+                </div>
+              </div>
+
+              <div class="mt-6">
+                <h3 class="text-xl font-semibold mb-4">Update/Delete Scores</h3>
+                <div class="mb-4">
+                  <label class="block text-sm font-medium mb-2">Select Score to Modify</label>
+                  <select id="score-to-modify" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none"></select>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">New Score</label>
+                    <input type="number" id="new-score" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                  <div class="flex items-end space-x-2">
+                    <button id="update-score-btn" class="w-full py-3 bg-yellow-600 rounded-md font-medium hover:bg-yellow-700 transition">
+                      Update
+                    </button>
+                    <button id="delete-score-btn" class="w-full py-3 bg-red-600 rounded-md font-medium hover:bg-red-700 transition">
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="leaderboard" class="tab-content hidden">
+            <div class="card p-6 rounded-lg shadow-lg">
+              <h2 class="text-2xl font-bold mb-6">Leaderboard</h2>
+
+              <div class="mb-6">
+                <div class="flex justify-between items-center mb-4">
+                  <h3 class="text-xl font-semibold">Top Players</h3>
+                  <button id="refresh-leaderboard" class="px-4 py-2 bg-blue-600 rounded-md font-medium">
+                    Refresh
+                  </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full border-collapse">
+                    <thead>
+                      <tr class="bg-gray-800 text-left">
+                        <th class="p-3 font-medium">Rank</th>
+                        <th class="p-3 font-medium">Player</th>
+                        <th class="p-3 font-medium">Total Score</th>
+                        <th class="p-3 font-medium">Quizzes Played</th>
+                        <th class="p-3 font-medium">Last Played</th>
+                      </tr>
+                    </thead>
+                    <tbody id="leaderboard-body">
+                      <tr class="border-b border-gray-700">
+                        <td colspan="5" class="p-4 text-center pulse">Loading leaderboard data...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="text-xl font-semibold mb-4">Filter Leaderboard</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  <div>
+                    <label class="block text-sm font-medium mb-2">By Date Range</label>
+                    <input type="date" id="leaderboard-date-from" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">To</label>
+                                        <input type="date" id="leaderboard-date-to" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">By Difficulty</label>
+                    <select id="leaderboard-difficulty" class="w-full p-3 rounded-md bg-gray-800 border border-gray-700 focus:outline-none">
+                      <option value="all">All Difficulties</option>
+                      <option value="easy">Easy</option>
+                      <option value="medium">Medium</option>
+                      <option value="hard">Hard</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="apply-leaderboard-filter" class="w-full py-3 bg-green-600 rounded-md font-medium hover:bg-green-700 transition">
+                  Apply Filters
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="manage-quizzes" class="tab-content hidden">
+            <div class="card p-6 rounded-lg shadow-lg">
+              <h2 class="text-2xl font-bold mb-4">Manage Quizzes</h2>
+              <div id="quizzes-list" class="space-y-3">
+              </div>
+              <div id="no-quizzes" class="hidden text-gray-400 text-center py-6">
+                No quizzes yet. Use <span class="font-semibold">Start New Quiz</span> in Quick Actions to create one.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <div class="card p-6 rounded-lg shadow-lg">
+          <h2 class="text-xl font-bold mb-4">Current Quiz</h2>
+          <div id="current-quiz-info" class="space-y-3">
+            <div>
+              <p class="text-sm text-gray-400">Quiz Name</p>
+              <p id="current-quiz-name" class="font-medium">No active quiz</p>
+            </div>
+            <div>
+              <p class="text-sm text-gray-400">Total Rounds</p>
+              <p id="current-quiz-rounds" class="font-medium">0</p>
+            </div>
+            <div>
+              <p class="text-sm text-gray-400">Total Questions</p>
+              <p id="current-quiz-questions" class="font-medium">0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-6 rounded-lg shadow-lg">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold">Active Players</h2>
+            <button id="refresh-players" class="p-2 rounded-full bg-gray-700 hover:bg-gray-600 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
+          <div id="active-players-list" class="space-y-3">
+            <div class="text-center py-4">
+              <p class="text-gray-400">No active players</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-6 rounded-lg shadow-lg">
+          <h2 class="text-xl font-bold mb-4">Quick Actions</h2>
+          <div class="space-y-3">
+            <button id="start-quiz-btn" class="w-full py-3 bg-green-600 rounded-md font-medium hover:bg-green-700 transition">
+              Start New Quiz
+            </button>
+            <button id="end-quiz-btn" class="w-full py-3 bg-red-600 rounded-md font-medium hover:bg-red-700 transition">
+              End Current Quiz
+            </button>
+            <button id="export-data-btn" class="w-full py-3 bg-blue-600 rounded-md font-medium hover:bg-blue-700 transition">
+              Export Data
+            </button>
+            <button id="import-data-btn" class="w-full py-3 bg-purple-600 rounded-md font-medium hover:bg-purple-700 transition">
+              Import Data
+            </button>
+          </div>
+        </div>
+
+        <div class="card p-6 rounded-lg shadow-lg">
+          <h2 class="text-xl font-bold mb-4">Game Statistics</h2>
+          <div id="game-stats" class="space-y-4">
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-400">Total Quizzes</span>
+              <span id="total-quizzes" class="font-medium">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-400">Total Players</span>
+              <span id="total-players" class="font-medium">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-400">Total Questions</span>
+              <span id="total-questions" class="font-medium">0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-400">Avg. Score</span>
+              <span id="avg-score" class="font-medium">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="info-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+    <div class="bg-gray-800 rounded-lg p-6 max-w-md w-full">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="modal-title" class="text-xl font-bold"></h3>
+        <button id="close-modal" class="text-gray-400 hover:text-white">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-content" class="mb-4"></div>
+      <div class="flex justify-end">
+        <button id="confirm-modal" class="px-4 py-2 bg-blue-600 rounded-md font-medium mr-2">Confirm</button>
+        <button id="cancel-modal" class="px-4 py-2 bg-gray-700 rounded-md font-medium">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const quizApp = {
+      state: {
+        questions: [],
+        rounds: [],
+        quizzes: [],
+        players: [],
+        scores: [],
+        currentQuiz: null,
+        activePlayers: [],
+      },
+
+      init() {
+        this.loadData();
+        this.setupEventListeners();
+        this.updateUI();
+        this.showTab('create-quiz');
+      },
+
+      loadData() {
+        const savedData = localStorage.getItem('quizQuestData');
+        if (savedData) {
+          const data = JSON.parse(savedData);
+          this.state.questions = data.questions || [];
+          this.state.rounds = data.rounds || [];
+          this.state.quizzes = data.quizzes || [];
+          this.state.players = data.players || [];
+          this.state.scores = data.scores || [];
+          this.state.currentQuiz = data.currentQuiz || null;
+          this.state.activePlayers = data.activePlayers || [];
+        }
+      },
+
+      saveData() {
+        const data = {
+          questions: this.state.questions,
+          rounds: this.state.rounds,
+          quizzes: this.state.quizzes,
+          players: this.state.players,
+          scores: this.state.scores,
+          currentQuiz: this.state.currentQuiz,
+          activePlayers: this.state.activePlayers,
+        };
+        localStorage.setItem('quizQuestData', JSON.stringify(data));
+      },
+
+      setupEventListeners() {
+        document.querySelectorAll('.tab-button').forEach(button => {
+          button.addEventListener('click', (e) => {
+            const tab = e.target.getAttribute('data-tab');
+            this.showTab(tab);
+          });
+        });
+
+
+        document.getElementById('btn-multiple-choice').addEventListener('click', () => {
+          this.toggleQuestionType('multiple-choice');
+        });
+        document.getElementById('btn-open-ended').addEventListener('click', () => {
+          this.toggleQuestionType('open-ended');
+        });
+
+        document.getElementById('add-question-btn').addEventListener('click', () => {
+          this.addQuestion('multiple-choice');
+        });
+        document.getElementById('add-oe-question-btn').addEventListener('click', () => {
+          this.addQuestion('open-ended');
+        });
+
+        document.getElementById('new-round-btn').addEventListener('click', () => {
+          this.showRoundForm();
+        });
+        document.getElementById('save-round-btn').addEventListener('click', () => {
+          this.saveRound();
+        });
+
+        document.getElementById('record-score-btn').addEventListener('click', () => {
+          this.recordScore();
+        });
+        document.getElementById('search-scores-btn').addEventListener('click', () => {
+          this.searchScores();
+        });
+
+        document.getElementById('update-score-btn').addEventListener('click', () => {
+          this.updateScore();
+        });
+        document.getElementById('delete-score-btn').addEventListener('click', () => {
+          this.deleteScore();
+        });
+
+        document.getElementById('refresh-leaderboard').addEventListener('click', () => {
+          this.updateLeaderboard();
+        });
+        document.getElementById('apply-leaderboard-filter').addEventListener('click', () => {
+          this.filterLeaderboard();
+        });
+
+        document.getElementById('start-quiz-btn').addEventListener('click', () => {
+          this.startNewQuiz();
+        });
+        document.getElementById('end-quiz-btn').addEventListener('click', () => {
+          this.endCurrentQuiz();
+        });
+        document.getElementById('export-data-btn').addEventListener('click', () => {
+          this.exportData();
+        });
+        document.getElementById('import-data-btn').addEventListener('click', () => {
+          this.importData();
+        });
+        document.getElementById('refresh-players').addEventListener('click', () => {
+          this.updateActivePlayers();
+        });
+
+        document.getElementById('close-modal').addEventListener('click', () => {
+          this.hideModal();
+        });
+        document.getElementById('cancel-modal').addEventListener('click', () => {
+          this.hideModal();
+        });
+        document.getElementById('confirm-modal').addEventListener('click', () => {
+          const action = document.getElementById('info-modal').getAttribute('data-action');
+          if (action === 'end-quiz') {
+            this.confirmEndQuiz();
+          } else if (action === 'import-data') {
+            this.confirmImportData();
+          }
+        });
+      },
+
+      showTab(tabId) {
+        document.querySelectorAll('.tab-button').forEach(button => {
+          if (button.getAttribute('data-tab') === tabId) {
+            button.classList.add('active');
+          } else {
+            button.classList.remove('active');
+          }
+        });
+
+        document.querySelectorAll('.tab-content').forEach(content => {
+          if (content.id === tabId) {
+            content.classList.remove('hidden');
+          } else {
+            content.classList.add('hidden');
+          }
+        });
+
+        if (tabId === 'manage-rounds') {
+          this.populateQuestionsList();
+          this.updateRoundsList();
+        } else if (tabId === 'score-recording') {
+          this.populateRoundSelect();
+          this.updateScoreToModifySelect();
+        } else if (tabId === 'leaderboard') {
+          this.updateLeaderboard();
+        } else if (tabId === 'manage-quizzes') {
+          this.updateQuizzesList();  
+        }
+      },
+
+      toggleQuestionType(type) {
+        const mcForm = document.getElementById('multiple-choice-form');
+        const oeForm = document.getElementById('open-ended-form');
+        const mcBtn = document.getElementById('btn-multiple-choice');
+        const oeBtn = document.getElementById('btn-open-ended');
+
+        if (type === 'multiple-choice') {
+          mcForm.classList.remove('hidden');
+          oeForm.classList.add('hidden');
+          mcBtn.classList.add('bg-blue-600');
+          mcBtn.classList.remove('bg-gray-700');
+          oeBtn.classList.add('bg-gray-700');
+          oeBtn.classList.remove('bg-blue-600');
+        } else {
+          mcForm.classList.add('hidden');
+          oeForm.classList.remove('hidden');
+          mcBtn.classList.add('bg-gray-700');
+          mcBtn.classList.remove('bg-blue-600');
+          oeBtn.classList.add('bg-blue-600');
+          oeBtn.classList.remove('bg-gray-700');
+        }
+      },
+
+      addQuestion(type) {
+        let question, options, correctAnswer, difficulty, category;
+
+        if (type === 'multiple-choice') {
+          question = document.querySelector('.question-input').value;
+          options = document.querySelector('.options-input').value.split(',').map(opt => opt.trim()).filter(opt => opt);
+          correctAnswer = parseInt(document.querySelector('.correct-answer-input').value);
+          difficulty = document.querySelector('.difficulty-input').value;
+          category = document.querySelector('.category-input').value;
+
+          if (!question || options.length < 2 || !correctAnswer || isNaN(correctAnswer) || correctAnswer < 1 || correctAnswer > options.length) {
+            this.showAlert('Please fill in all fields and ensure correct answer is valid');
+            return;
+          }
+        } else {
+          question = document.querySelector('.oe-question-input').value;
+          options = [];
+          correctAnswer = document.querySelector('.oe-answer-input').value;
+          difficulty = document.querySelector('.oe-difficulty-input').value;
+          category = document.querySelector('.oe-category-input').value;
+
+          if (!question || !correctAnswer) {
+            this.showAlert('Please fill in all fields');
+            return;
+          }
+        }
+
+        const newQuestion = {
+          id: Date.now().toString(),
+          type,
+          question,
+          options,
+          correctAnswer,
+          difficulty,
+          category,
+          createdAt: new Date().toISOString()
+        };
+
+        this.state.questions.push(newQuestion);
+        this.saveData();
+
+        if (type === 'multiple-choice') {
+          document.querySelector('.question-input').value = '';
+          document.querySelector('.options-input').value = '';
+          document.querySelector('.correct-answer-input').value = '';
+          document.querySelector('.category-input').value = '';
+        } else {
+          document.querySelector('.oe-question-input').value = '';
+          document.querySelector('.oe-answer-input').value = '';
+          document.querySelector('.oe-category-input').value = '';
+        }
+
+        this.showAlert('Question added successfully!', 'success');
+
+        if (!document.getElementById('manage-rounds').classList.contains('hidden')) {
+          this.populateQuestionsList();
+        }
+      },
+
+      showRoundForm() {
+        document.getElementById('round-name').value = '';
+        document.getElementById('round-time').value = '30';
+        this.populateQuestionsList();
+      },
+
+      populateQuestionsList() {
+        const questionsList = document.getElementById('questions-list');
+        questionsList.innerHTML = '';
+
+        if (this.state.questions.length === 0) {
+          questionsList.innerHTML = '<p class="text-gray-400 text-center py-4">No questions available. Add some questions first!</p>';
+          return;
+        }
+
+        this.state.questions.forEach(question => {
+          const questionItem = document.createElement('div');
+          questionItem.className = 'flex items-center p-2 bg-gray-800 rounded cursor-pointer hover:bg-gray-700 transition';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'mr-3 h-4 w-4';
+          checkbox.value = question.id;
+
+          const difficultySpan = document.createElement('span');
+          difficultySpan.className = `text-xs px-2 py-1 rounded-full mr-2 difficulty-${question.difficulty}`;
+          difficultySpan.textContent = question.difficulty.toUpperCase();
+
+          const categorySpan = document.createElement('span');
+                    categorySpan.className = 'text-xs px-2 py-1 rounded-full bg-gray-700';
+          categorySpan.textContent = question.category || 'Uncategorized';
+
+          const questionText = document.createElement('span');
+          questionText.className = 'ml-2';
+          questionText.textContent = question.question.length > 50
+            ? question.question.substring(0, 47) + '...'
+            : question.question;
+
+          questionItem.appendChild(checkbox);
+          questionItem.appendChild(difficultySpan);
+          questionItem.appendChild(categorySpan);
+          questionItem.appendChild(questionText);
+
+          questionsList.appendChild(questionItem);
+        });
+      },
+
+      saveRound() {
+        const roundName = document.getElementById('round-name').value;
+        const roundTime = parseInt(document.getElementById('round-time').value);
+
+        if (!roundName || isNaN(roundTime) || roundTime <= 0) {
+          this.showAlert('Please enter a valid round name and time limit');
+          return;
+        }
+
+        const selectedQuestions = Array.from(document.querySelectorAll('#questions-list input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        if (selectedQuestions.length === 0) {
+          this.showAlert('Please select at least one question for the round');
+          return;
+        }
+
+        const newRound = {
+          id: Date.now().toString(),
+          name: roundName,
+          timeLimit: roundTime,
+          questionIds: selectedQuestions,
+          createdAt: new Date().toISOString()
+        };
+
+        this.state.rounds.push(newRound);
+        this.saveData();
+
+        this.showAlert('Round created successfully!', 'success');
+        this.updateRoundsList();
+      },
+
+      updateRoundsList() {
+        const roundsList = document.getElementById('rounds-list');
+        roundsList.innerHTML = '';
+
+        if (this.state.rounds.length === 0) {
+          roundsList.innerHTML = '<p class="text-gray-400 text-center py-4">No rounds available. Create some rounds first!</p>';
+          return;
+        }
+
+        this.state.rounds.forEach(round => {
+          const roundCard = document.createElement('div');
+          roundCard.className = 'card p-4 rounded-lg border border-gray-700';
+
+          const roundTitle = document.createElement('h4');
+          roundTitle.className = 'font-bold text-lg mb-2';
+          roundTitle.textContent = round.name;
+
+          const roundDetails = document.createElement('div');
+          roundDetails.className = 'flex justify-between text-sm text-gray-400 mb-3';
+
+          const timeSpan = document.createElement('span');
+          timeSpan.textContent = `Time limit: ${round.timeLimit} seconds`;
+
+          const countSpan = document.createElement('span');
+          countSpan.textContent = `Questions: ${round.questionIds.length}`;
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.className = 'mt-2 px-3 py-1 bg-red-600 rounded-md text-sm font-medium hover:bg-red-700 transition';
+          deleteBtn.textContent = 'Delete Round';
+          deleteBtn.addEventListener('click', () => {
+            if (confirm(`Are you sure you want to delete the "${round.name}" round?`)) {
+              this.deleteRound(round.id);
+            }
+          });
+
+          roundDetails.appendChild(timeSpan);
+          roundDetails.appendChild(countSpan);
+          roundCard.appendChild(roundTitle);
+          roundCard.appendChild(roundDetails);
+          roundCard.appendChild(deleteBtn);
+          roundsList.appendChild(roundCard);
+        });
+      },
+
+      deleteRound(roundId) {
+        this.state.rounds = this.state.rounds.filter(round => round.id !== roundId);
+        this.saveData();
+        this.showAlert('Round deleted successfully!', 'success');
+        this.updateRoundsList();
+      },
+
+      populateRoundSelect() {
+        const roundSelect = document.getElementById('round-select');
+        roundSelect.innerHTML = '';
+
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'Select a round';
+        roundSelect.appendChild(defaultOption);
+
+        this.state.rounds.forEach(round => {
+          const option = document.createElement('option');
+          option.value = round.id;
+          option.textContent = round.name;
+          roundSelect.appendChild(option);
+        });
+      },
+
+      recordScore() {
+        const playerName = document.getElementById('player-name').value;
+        const roundId = document.getElementById('round-select').value;
+        const score = parseInt(document.getElementById('player-score').value);
+
+        if (!playerName || !roundId || isNaN(score) || score < 0) {
+          this.showAlert('Please fill in all fields with valid values');
+          return;
+        }
+
+        let player = this.state.players.find(p =>
+          p.name.toLowerCase() === playerName.toLowerCase()
+        );
+        if (!player) {
+          player = {
+            id: Date.now().toString(),
+            name: playerName,
+            createdAt: new Date().toISOString()
+          };
+          this.state.players.push(player);
+        }
+
+        if (!this.state.activePlayers.includes(player.id) && this.state.currentQuiz) {
+          this.state.activePlayers.push(player.id);
+        }
+
+        const newScore = {
+          id: Date.now().toString(),
+          playerId: player.id,
+          roundId: roundId,
+          quizId: this.state.currentQuiz ? this.state.currentQuiz.id : null,
+          score: score,
+          createdAt: new Date().toISOString()
+        };
+        this.state.scores.push(newScore);
+        this.saveData();
+
+        this.updateActivePlayers();
+        this.updateScoreToModifySelect();
+
+        this.showAlert('Score recorded successfully!', 'success');
+      },
+
+      searchScores() {
+        const searchBy = document.getElementById('search-by').value;
+        const searchTerm = document.getElementById('search-term').value.trim();
+
+        if (!searchTerm) {
+          this.showAlert('Please enter a search term');
+          return;
+        }
+
+        let filteredScores = [];
+
+        if (searchBy === 'player') {
+          const matchingPlayers = this.state.players.filter(p =>
+            p.name.toLowerCase().includes(searchTerm.toLowerCase())
+          );
+          filteredScores = this.state.scores.filter(s =>
+            matchingPlayers.some(p => p.id === s.playerId)
+          );
+
+        } else if (searchBy === 'date') {
+          filteredScores = this.state.scores.filter(s => {
+            const scoreDate = new Date(s.createdAt).toLocaleDateString();
+            return scoreDate.includes(searchTerm);
+          });
+
+        } else if (searchBy === 'difficulty') {
+          const matchingRounds = this.state.rounds.filter(r =>
+            r.questionIds.some(qId => {
+              const q = this.state.questions.find(x => x.id === qId);
+              return q && q.difficulty.toLowerCase() === searchTerm.toLowerCase();
+            })
+          );
+          filteredScores = this.state.scores.filter(s =>
+            matchingRounds.some(r => r.id === s.roundId)
+          );
+        }
+
+        this.displayScoreResults(filteredScores);
+      },
+
+      displayScoreResults(scores) {
+        const scoreResults = document.getElementById('score-results');
+        scoreResults.innerHTML = '';
+
+        if (scores.length === 0) {
+          scoreResults.innerHTML =
+            '<p class="text-gray-400 text-center py-4">No scores found matching your criteria</p>';
+          this.updateScoreToModifySelect();
+          return;
+        }
+
+        scores.forEach(s => {
+          const player = this.state.players.find(p => p.id === s.playerId);
+          const round = this.state.rounds.find(r => r.id === s.roundId);
+          if (!player || !round) return;
+
+          const scoreCard = document.createElement('div');
+          scoreCard.className = 'flex justify-between items-center p-3 bg-gray-700 rounded-lg';
+
+          const info = document.createElement('div');
+          info.className = 'flex-1';
+          const nameP = document.createElement('p');
+          nameP.className = 'font-medium';
+          nameP.textContent = player.name;
+          const roundP = document.createElement('p');
+          roundP.className = 'text-sm text-gray-400';
+          roundP.textContent = round.name;
+          info.append(nameP, roundP);
+
+          const stats = document.createElement('div');
+          stats.className = 'text-right';
+          const scoreP = document.createElement('p');
+          scoreP.className = 'font-bold text-xl';
+          scoreP.textContent = s.score;
+          const dateP = document.createElement('p');
+          dateP.className = 'text-xs text-gray-400';
+          dateP.textContent = new Date(s.createdAt).toLocaleDateString();
+          stats.append(scoreP, dateP);
+
+          scoreCard.append(info, stats);
+          scoreResults.appendChild(scoreCard);
+        });
+
+        this.updateScoreToModifySelect(scores.map(x => x.id));
+      },
+
+      updateScoreToModifySelect(filteredIds) {
+        const sel = document.getElementById('score-to-modify');
+        sel.innerHTML = '';
+        const dOpt = document.createElement('option');
+        dOpt.value = '';
+        dOpt.textContent = 'Select a score to modify';
+        sel.appendChild(dOpt);
+
+        const list = filteredIds
+          ? this.state.scores.filter(s => filteredIds.includes(s.id))
+          : this.state.scores;
+
+        list.forEach(s => {
+          const p = this.state.players.find(x => x.id === s.playerId);
+          const r = this.state.rounds.find(x => x.id === s.roundId);
+          if (!p || !r) return;
+          const o = document.createElement('option');
+          o.value = s.id;
+          o.textContent = `${p.name} - ${r.name}: ${s.score} points`;
+          sel.appendChild(o);
+        });
+      },
+
+      updateScore() {
+        const id = document.getElementById('score-to-modify').value;
+        const newVal = parseInt(document.getElementById('new-score').value);
+        if (!id || isNaN(newVal) || newVal < 0) {
+          this.showAlert('Please select a score and enter a valid new score value');
+          return;
+        }
+        const idx = this.state.scores.findIndex(x => x.id === id);
+        if (idx === -1) return;
+        this.state.scores[idx].score = newVal;
+        this.state.scores[idx].updatedAt = new Date().toISOString();
+        this.saveData();
+        this.showAlert('Score updated successfully!', 'success');
+
+        const resultsHtml = document.getElementById('score-results').innerHTML;
+        if (resultsHtml.includes('No scores found')) {
+          this.updateScoreToModifySelect();
+        } else {
+          this.searchScores();
+        }
+        document.getElementById('new-score').value = '';
+      },
+
+      deleteScore() {
+        const id = document.getElementById('score-to-modify').value;
+        if (!id) {
+          this.showAlert('Please select a score to delete');
+          return;
+        }
+        if (!confirm('Are you sure you want to delete this score?')) return;
+        this.state.scores = this.state.scores.filter(x => x.id !== id);
+        this.saveData();
+        this.showAlert('Score deleted successfully!', 'success');
+
+        const resultsHtml = document.getElementById('score-results').innerHTML;
+        if (resultsHtml.includes('No scores found')) {
+          this.updateScoreToModifySelect();
+        } else {
+          this.searchScores();
+        }
+      },
+
+      updateLeaderboard(filterOptions = {}) {
+        const tbody = document.getElementById('leaderboard-body');
+        tbody.innerHTML =
+          '<tr><td colspan="5" class="p-4 text-center">Loading leaderboard data...</td></tr>';
+
+        let dateFrom, dateTo;
+        if (filterOptions.dateFrom) {
+          dateFrom = new Date(filterOptions.dateFrom);
+          dateFrom.setHours(0, 0, 0, 0);
+        }
+        if (filterOptions.dateTo) {
+          dateTo = new Date(filterOptions.dateTo);
+          dateTo.setHours(23, 59, 59, 999);
+        }
+
+        const agg = {};
+        this.state.players.forEach(p => {
+          let total = 0;
+          const quizzes = new Set();
+          let last = null;
+
+          const list = this.state.scores.filter(s => {
+            if (s.playerId !== p.id) return false;
+            const d = new Date(s.createdAt);
+            if (dateFrom && d < dateFrom) return false;
+            if (dateTo && d > dateTo) return false;
+            if (filterOptions.difficulty && filterOptions.difficulty !== 'all') {
+              const r = this.state.rounds.find(x => x.id === s.roundId);
+              if (!r) return false;
+              const hasDiff = r.questionIds.some(qId => {
+                const q = this.state.questions.find(x => x.id === qId);
+                return q && q.difficulty === filterOptions.difficulty;
+              });
+              if (!hasDiff) return false;
+            }
+            return true;
+          });
+
+          list.forEach(s => {
+            total += s.score;
+            if (s.quizId) quizzes.add(s.quizId);
+            const d = new Date(s.createdAt);
+            if (!last || d > last) last = d;
+          });
+
+          if (list.length) {
+            agg[p.id] = {
+              name: p.name,
+              totalScore: total,
+              quizzesPlayed: quizzes.size,
+              lastPlayed: last ? last.toLocaleDateString() : 'Never',
+              lastPlayedDate: last
+            };
+          }
+        });
+
+        const sorted = Object.values(agg).sort((a, b) => b.totalScore - a.totalScore);
+        tbody.innerHTML = '';
+        if (!sorted.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="5" class="p-4 text-center text-gray-400">No leaderboard data available</td></tr>';
+          return;
+        }
+        sorted.forEach((p, i) => {
+          const tr = document.createElement('tr');
+          tr.className = 'border-b border-gray-700 hover:bg-gray-800 transition';
+
+          const cells = [
+            (i + 1),
+            p.name,
+            p.totalScore,
+            p.quizzesPlayed,
+            p.lastPlayed
+          ];
+          cells.forEach((t, idx) => {
+            const td = document.createElement('td');
+            td.className = [
+              'p-3',
+              idx === 2 ? 'font-bold text-right' : '',
+              idx === 0 || idx === 3 ? 'text-center' : '',
+              idx === 4 ? 'text-sm text-gray-400 text-right' : ''
+            ].join(' ');
+            td.textContent = t;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+      },
+
+      filterLeaderboard() {
+        const df = document.getElementById('leaderboard-date-from').value;
+        const dt = document.getElementById('leaderboard-date-to').value;
+        const diff = document.getElementById('leaderboard-difficulty').value;
+        const opts = {};
+        if (df) opts.dateFrom = df;
+        if (dt) opts.dateTo = dt;
+        if (diff && diff !== 'all') opts.difficulty = diff;
+        this.updateLeaderboard(opts);
+      },
+
+      startNewQuiz() {
+        if (!this.state.rounds.length) {
+          this.showAlert('Cannot start quiz - no rounds available');
+          return;
+        }
+        const id = Date.now().toString();
+        this.state.currentQuiz = {
+          id,
+          name: `Quiz ${new Date().toLocaleDateString()}`,
+          rounds: this.state.rounds.map(r => r.id),
+          createdAt: new Date().toISOString(),
+          status: 'active'
+        };
+        this.state.quizzes.push(this.state.currentQuiz);
+        this.state.activePlayers = [];
+        this.saveData();
+        this.showAlert('New quiz started! Players can now join.', 'success');
+        this.updateUI();
+        if (!document.getElementById('manage-quizzes').classList.contains('hidden')) {
+          this.updateQuizzesList();
+        }
+      },
+
+      endCurrentQuiz() {
+        if (!this.state.currentQuiz) {
+          this.showAlert('No active quiz to end');
+          return;
+        }
+        const q = this.state.quizzes.find(x => x.id === this.state.currentQuiz.id);
+        if (q) {
+          q.status = 'completed';
+          q.completedAt = new Date().toISOString();
+          this.state.currentQuiz = null;
+          this.saveData();
+          this.showAlert('Quiz ended successfully!', 'success');
+          this.updateUI();
+          if (!document.getElementById('manage-quizzes').classList.contains('hidden')) {
+            this.updateQuizzesList();
+          }
+        }
+      },
+
+      updateActivePlayers() {
+        const list = document.getElementById('active-players-list');
+        list.innerHTML = '';
+        if (!this.state.activePlayers.length) {
+          list.innerHTML =
+            '<div class="text-center py-4"><p class="text-gray-400">No active players</p></div>';
+          return;
+        }
+        this.state.activePlayers.forEach(pid => {
+          const p = this.state.players.find(x => x.id === pid);
+          if (!p) return;
+          const scores = this.state.scores.filter(s =>
+            s.playerId === pid &&
+            s.quizId === (this.state.currentQuiz ? this.state.currentQuiz.id : null)
+          );
+          const total = scores.reduce((a, b) => a + b.score, 0);
+
+          const item = document.createElement('div');
+          item.className = 'flex justify-between items-center p-3 bg-gray-800 rounded-lg';
+          const nm = document.createElement('span');
+          nm.className = 'font-medium';
+          nm.textContent = p.name;
+          const sc = document.createElement('span');
+          sc.className = 'font-bold bg-gray-700 px-3 py-1 rounded-full';
+          sc.textContent = total;
+          item.append(nm, sc);
+          list.appendChild(item);
+        });
+      },
+	  
+      exportData() {
+        const out = {
+          questions: this.state.questions,
+          rounds: this.state.rounds,
+          quizzes: this.state.quizzes,
+                    players: this.state.players,
+          scores: this.state.scores,
+          currentQuiz: this.state.currentQuiz,
+          activePlayers: this.state.activePlayers
+        };
+        const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `quiz-quest-data-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showAlert('Data exported successfully!', 'success');
+      },
+
+      importData() {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = '.json';
+        inp.onchange = e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (!data.questions || !data.rounds || !data.quizzes || !data.players || !data.scores) {
+                throw new Error('Invalid format');
+              }
+              this.showModal(
+                'Import Data',
+                'This will replace all current data with the imported data. Are you sure?',
+                'import-data'
+              );
+              document.getElementById('confirm-modal').onclick = () => {
+                this.state = {
+                  questions: data.questions,
+                  rounds: data.rounds,
+                  quizzes: data.quizzes,
+                  players: data.players,
+                  scores: data.scores,
+                  currentQuiz: data.currentQuiz || null,
+                  activePlayers: data.activePlayers || []
+                };
+                this.saveData();
+                this.updateUI();
+                this.hideModal();
+                this.showAlert('Data imported successfully!', 'success');
+                if (!document.getElementById('manage-quizzes').classList.contains('hidden')) {
+                  this.updateQuizzesList();
+                }
+              };
+            } catch (error) {
+              this.showAlert(`Error importing data: ${error.message}`, 'error');
+            }
+          };
+          reader.readAsText(file);
+        };
+        inp.click();
+      },
+
+      showModal(title, content, action = null) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-content').innerHTML = `<p>${content}</p>`;
+        if (action) {
+          document.getElementById('info-modal').setAttribute('data-action', action);
+        }
+        document.getElementById('info-modal').classList.remove('hidden');
+      },
+      
+      hideModal() {
+        document.getElementById('info-modal').classList.add('hidden');
+      },
+
+      showAlert(message, type = 'error') {
+        const div = document.createElement('div');
+        div.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+          type === 'success' ? 'bg-green-600' : 'bg-red-600'
+        }`;
+        div.textContent = message;
+        document.body.appendChild(div);
+        setTimeout(() => {
+          div.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+          setTimeout(() => document.body.removeChild(div), 300);
+        }, 3000);
+      },
+
+      updateQuizzesList() {
+        const container = document.getElementById('quizzes-list');
+        const empty = document.getElementById('no-quizzes');
+        container.innerHTML = '';
+
+        if (!this.state.quizzes.length) {
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        const items = [...this.state.quizzes].sort((a, b) =>
+          new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+        );
+
+        items.forEach(q => {
+          const totalRounds = (q.rounds || []).length;
+          const totalQuestions = (q.rounds || []).reduce((sum, rid) => {
+            const r = this.state.rounds.find(x => x.id === rid);
+            return sum + (r ? r.questionIds.length : 0);
+          }, 0);
+
+          const isActive = this.state.currentQuiz && this.state.currentQuiz.id === q.id;
+          const status = q.status || (isActive ? 'active' : 'completed');
+
+          const card = document.createElement('div');
+          card.className = 'flex items-start justify-between p-4 bg-gray-800 rounded-lg border border-gray-700';
+          const left = document.createElement('div');
+          left.className = 'space-y-1';
+          left.innerHTML = `
+            <h4 class="text-lg font-semibold">${q.name || 'Untitled Quiz'}</h4>
+            <div class="text-sm text-gray-300">
+              <span class="mr-4">Rounds: <span class="font-medium">${totalRounds}</span></span>
+              <span class="mr-4">Questions: <span class="font-medium">${totalQuestions}</span></span>
+              <span>Status: <span class="font-medium ${isActive ? 'text-green-400' : 'text-gray-300'}">${status}</span></span>
+            </div>
+            <div class="text-xs text-gray-400">
+              Created: ${q.createdAt ? new Date(q.createdAt).toLocaleString() : '—'}
+              ${q.completedAt ? ` • Completed: ${new Date(q.completedAt).toLocaleString()}` : ''}
+            </div>
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex gap-2';
+          const renameBtn = document.createElement('button');
+          renameBtn.className = 'px-3 py-1 rounded-md bg-yellow-600 hover:bg-yellow-700 text-sm';
+          renameBtn.textContent = 'Rename';
+          renameBtn.onclick = () => this.renameQuiz(q.id);
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'px-3 py-1 rounded-md bg-red-600 hover:bg-red-700 text-sm';
+          delBtn.textContent = 'Delete';
+          delBtn.onclick = () => this.deleteQuizById(q.id);
+
+          actions.append(renameBtn, delBtn);
+          if (isActive) {
+            const badge = document.createElement('span');
+            badge.className = 'px-2 py-1 rounded-md bg-green-700 text-xs self-center';
+            badge.textContent = 'Active';
+            actions.prepend(badge);
+          }
+
+          card.append(left, actions);
+          container.appendChild(card);
+        });
+      },
+
+      renameQuiz(id) {
+        const q = this.state.quizzes.find(x => x.id === id);
+        if (!q) return;
+        const name = prompt('Enter new quiz name:', q.name || '');
+        if (name !== null) {
+          q.name = name.trim() || q.name;
+          if (this.state.currentQuiz && this.state.currentQuiz.id === id) {
+            this.state.currentQuiz.name = q.name;
+          }
+          this.saveData();
+          this.updateUI();
+          this.updateQuizzesList();
+          this.showAlert('Quiz renamed!', 'success');
+        }
+      },
+
+      deleteQuizById(id) {
+        const isCurrent = this.state.currentQuiz && this.state.currentQuiz.id === id;
+        if (!confirm(isCurrent
+          ? 'This is the active quiz. Deleting it will end the quiz and remove its record. Continue?'
+          : 'Delete this quiz?')) return;
+
+        this.state.quizzes = this.state.quizzes.filter(q => q.id !== id);
+        if (isCurrent) this.state.currentQuiz = null;
+        this.saveData();
+        this.updateUI();
+        this.updateQuizzesList();
+        this.showAlert('Quiz deleted.', 'success');
+      },
+      updateUI() {
+        document.getElementById('current-quiz-name').textContent = this.state.currentQuiz
+          ? this.state.currentQuiz.name
+          : 'No active quiz';
+        document.getElementById('current-quiz-rounds').textContent = this.state.currentQuiz
+          ? this.state.currentQuiz.rounds.length
+          : '0';
+
+        if (this.state.currentQuiz) {
+          const totalQ = this.state.currentQuiz.rounds.reduce((sum, rid) => {
+            const r = this.state.rounds.find(x => x.id === rid);
+            return sum + (r ? r.questionIds.length : 0);
+          }, 0);
+          document.getElementById('current-quiz-questions').textContent = totalQ;
+        } else {
+          document.getElementById('current-quiz-questions').textContent = '0';
+        }
+
+        document.getElementById('total-quizzes').textContent = this.state.quizzes.length;
+        document.getElementById('total-players').textContent = this.state.players.length;
+        document.getElementById('total-questions').textContent = this.state.questions.length;
+
+        const sumScores = this.state.scores.reduce((a, b) => a + b.score, 0);
+        const avg = this.state.scores.length ? Math.round(sumScores / this.state.scores.length) : 0;
+        document.getElementById('avg-score').textContent = avg;
+
+        this.updateActivePlayers();
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      quizApp.init();
+    });
+  </script>
+</body>
+</html>
